@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use NextDeveloper\Commons\Common\Cache\CacheHelper;
 use NextDeveloper\Commons\Database\Models\Categories;
 use NextDeveloper\Commons\Http\Transformers\AbstractTransformers\AbstractCategoriesTransformer;
+use NextDeveloper\Commons\Services\CategoriesService;
 
 /**
  * Class CategoriesTransformer. This class is being used to manipulate the data we are serving to the customer
@@ -25,7 +26,7 @@ class CategoriesTransformer extends AbstractCategoriesTransformer {
         );
 
         if($transformed)
-            return $transformed;
+            return array_merge($transformed, CategoriesService::accessFlags($model));
 
         $transformed = parent::transform($model);
 
@@ -34,6 +35,6 @@ class CategoriesTransformer extends AbstractCategoriesTransformer {
             $transformed
         );
 
-        return $transformed;
+        return array_merge($transformed, CategoriesService::accessFlags($model));
     }
 }

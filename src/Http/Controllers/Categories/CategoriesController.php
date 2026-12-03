@@ -156,4 +156,25 @@ class CategoriesController extends AbstractController
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Hides a shared category for the current account only.
+     *
+     * @param  string $ref
+     * @return mixed
+     */
+    public function hide($ref)
+    {
+        return ResponsableFactory::makeResponse($this, CategoriesService::setHidden($ref, true));
+    }
+
+    /**
+     * Shows a shared category again to the current account.
+     *
+     * @param  string $ref
+     * @return mixed
+     */
+    public function unhide($ref)
+    {
+        return ResponsableFactory::makeResponse($this, CategoriesService::setHidden($ref, false));
+    }
 }

@@ -654,6 +654,9 @@ Route::prefix('commons')->group(
 
         Route::get('/timezones', 'Timezones\TimezonesController@index');
 
+        Route::post('/categories/{common_categories}/hide', 'Categories\CategoriesController@hide');
+        Route::delete('/categories/{common_categories}/hide', 'Categories\CategoriesController@unhide');
+
 
 
 
