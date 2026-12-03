@@ -5,6 +5,7 @@ namespace NextDeveloper\Commons\Database\Filters;
 use Illuminate\Database\Eloquent\Builder;
 use NextDeveloper\Commons\Database\Filters\AbstractQueryFilter;
 use NextDeveloper\Commons\Database\Filters\FilterClauses;
+use NextDeveloper\Commons\Services\CategoriesService;
         
 
 /**
@@ -201,13 +202,23 @@ class CategoriesQueryFilter extends AbstractQueryFilter
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Leaves out the shared categories the current account has hidden, unless with_hidden is sent.
+     */
+    public function apply(Builder $builder)
+    {
+        $builder = parent::apply($builder);
 
+        if ($this->request->boolean('with_hidden') || $this->request->boolean('withHidden')) {
+            return $builder;
+        }
 
+        $hiddenIds = CategoriesService::hiddenCategoryIds();
 
+        if ($hiddenIds) {
+            $builder->whereNotIn('id', $hiddenIds);
+        }
 
-
-
-
-
-
+        return $builder;
+    }
 }

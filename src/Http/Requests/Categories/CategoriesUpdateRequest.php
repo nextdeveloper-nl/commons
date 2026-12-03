@@ -30,4 +30,13 @@ class CategoriesUpdateRequest extends AbstractFormRequest
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n
 
+    /**
+     * Position is optional: an empty value is sent as null and the column accepts it.
+     */
+    protected function validationRules()
+    {
+        return array_merge(parent::validationRules(), [
+            'position' => 'nullable|integer',
+        ]);
+    }
 }
