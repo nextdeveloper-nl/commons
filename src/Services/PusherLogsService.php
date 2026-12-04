@@ -30,7 +30,10 @@ class PusherLogsService extends AbstractPusherLogsService
         $objectType = $data['object_type'] ?? null;
         $objectId = $data['object_id'] ?? null;
 
-        if ($objectType && $objectId) {
+        // A full model class (e.g. NextDeveloper\Flow\Database\Models\Items) is a
+        // plain link to the record: it is stored as is and the body is left alone.
+        // Only the short form (NextDeveloper\Flow\Items) merges the record into the body.
+        if ($objectType && $objectId && ! class_exists($objectType)) {
             $path = Str::beforeLast($objectType, '\\');
             $className = Str::afterLast($objectType, '\\');
             $class = "$path\\Database\\Models\\$className";

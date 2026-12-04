@@ -49,8 +49,16 @@ class PushersService extends AbstractPushersService
     /**
      * Queues a pusher delivery. Creates a PusherLog then explicitly dispatches
      * PushObjectJob — the job is NOT triggered by the log creation event.
+     *
+     * The optional object (a full model class and its numeric id) is stored on the
+     * log's indexed object_type/object_id columns, so the pushes made for one
+     * record can be found without scanning the JSON body (panel-v6.2#415). The
+     * payload is pushed unchanged.
+     *
+     * Returns the queued log, or null when the pusher is missing, has no URL or is
+     * disabled and nothing was queued.
      */
-    public static function trigger(int $commonPusherId, array $payload): void
+    public static function trigger(int $commonPusherId, array $payload, ?string $objectType = null, ?int $objectId = null): ?PusherLogs
     {
         $pusher = Pushers::withoutGlobalScopes()
             ->where('id', $commonPusherId)
@@ -61,7 +69,7 @@ class PushersService extends AbstractPushersService
                 'common_pusher_id' => $commonPusherId,
             ]);
 
-            return;
+            return null;
         }
 
         // Disabled pushers (manually, or automatically after repeated permanent
@@ -71,16 +79,25 @@ class PushersService extends AbstractPushersService
                 'common_pusher_id' => $commonPusherId,
             ]);
 
-            return;
+            return null;
         }
 
-        $log = PusherLogsService::create([
+        $data = [
             'common_pusher_id' => $pusher->id,
             'body' => $payload,
             'status' => 'pending',
-        ]);
+        ];
+
+        if ($objectType && $objectId) {
+            $data['object_type'] = $objectType;
+            $data['object_id'] = $objectId;
+        }
+
+        $log = PusherLogsService::create($data);
 
         PushObjectJob::dispatch($log)->onQueue('pushers');
+
+        return $log;
     }
 
     public static function create(array $data)
