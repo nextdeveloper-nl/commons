@@ -233,19 +233,22 @@ class MediaService extends AbstractMediaService
     }
 
     /**
-     * Stores the file on the given Laravel filesystem disk as a private object and returns the
-     * media columns describing it.
+     * Stores the file on the given Laravel filesystem disk and returns the media columns describing it.
      *
-     * Files stored this way have no public URL at all: the object key is kept in
+     * By default the object is private and has no public URL at all: the object key is kept in
      * custom_properties.path and the file can only be read back by streaming it through an
      * endpoint that authorises the reader. The key is a random uuid because the original file
      * name of a personal document is itself personal data.
+     *
+     * A disk configured with 'visibility' => 'public' (for example a public bucket for logos and
+     * other images that are shown outside the application, such as in emails) stores the object as
+     * public and records the disk's URL of the object as cdn_url.
      *
      * @param string $file Absolute path of the temporary, already uploaded file
      * @param string $disk Name of the disk in config/filesystems.php
      * @return array
      */
-    #[ArrayShape(['cdn_url' => "null", 'disk' => "string", 'size' => "int", 'mime_type' => "false|string", 'custom_properties' => "array"])]
+    #[ArrayShape(['cdn_url' => "null|string", 'disk' => "string", 'size' => "int", 'mime_type' => "false|string", 'custom_properties' => "array"])]
     protected static function saveToDisk(string $file, string $disk): array
     {
         $directory  = trim(config('commons.local.directory', 'media'), '/');
@@ -257,7 +260,9 @@ class MediaService extends AbstractMediaService
         $mimeType   = File::mimeType($file);
         $type       = File::type($file);
 
-        Storage::disk($disk)->putFileAs($directory, new HttpFile($file), $objectName, 'private');
+        $visibility = config('filesystems.disks.' . $disk . '.visibility') === 'public' ? 'public' : 'private';
+
+        Storage::disk($disk)->putFileAs($directory, new HttpFile($file), $objectName, $visibility);
 
         // The temporary copy holds personal data in clear text, it may not stay on the server
         if (file_exists($file)) {
@@ -265,7 +270,7 @@ class MediaService extends AbstractMediaService
         }
 
         return [
-            'cdn_url' => null,
+            'cdn_url' => $visibility === 'public' ? Storage::disk($disk)->url($objectPath) : null,
             'disk' => $disk,
             'size' => $size,
             'mime_type' => $mimeType,
@@ -275,7 +280,7 @@ class MediaService extends AbstractMediaService
                 'path'          => $objectPath,
                 'type'          => $type,
                 'extension'     => $extension,
-                'privacy'       => 'private',
+                'privacy'       => $visibility,
                 'created_at'    => now(),
             ],
         ];
