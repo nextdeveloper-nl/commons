@@ -128,7 +128,7 @@ trait SSHable
 
         if(!$connection)
             throw new CannotConnectWithSshException('I cannot connect to the SSH you have provided. Check the ' .
-                'IP (' . $this->ip_v4 . ') and the credentials, please.');
+                'IP (' . explode('/', (string) ($this->ip_addr ?? $this->ip_v4))[0] . ') and the credentials, please.');
 
         $response = [];
 
@@ -196,31 +196,67 @@ trait SSHable
     /**
      * @throws \Throwable
      */
+    /**
+     * Opens an authenticated SSH2 session, or returns null.
+     *
+     * Transient failures (the host's sshd dropping the handshake under MaxStartups throttling, the TCP
+     * port check failing for a moment) are retried with a short backoff, because a single dropped
+     * handshake used to fail a whole VM build. Authentication failures are never retried (a wrong
+     * password will not fix itself, and retrying would only feed fail2ban). Every failure is logged
+     * with the real reason - this method used to swallow it, which hid the cause behind the generic
+     * "cannot connect" message.
+     */
     public function createSSHConnection()
     {
-        $result = $this->checkSSHPort();
+        $maxAttempts = max(1, (int) config('leo.debug.ssh.connect_attempts', 4));
+        $ipAddr = explode('/', (string) $this->ip_addr)[0];
+        $label = get_class($this) . '(' . ($this->name ?? $this->uuid ?? 'unknown') . ') @ ' . $ipAddr . ':' . $this->ssh_port;
 
-        if($result['status'] === false)
-            return null;
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $result = $this->checkSSHPort();
 
-        $ipAddr = $this->ip_addr;
-        $ipAddr = explode('/', $ipAddr);
-        $ipAddr = $ipAddr[0];
+            if ($result['status'] === false) {
+                Log::warning('[SSHable] Port check failed for ' . $label . ' (attempt ' . $attempt . '/' . $maxAttempts . '): ' .
+                    ($result['message'] ?? 'unknown error'));
+            } else {
+                try {
+                    $connection = ssh2_connect($ipAddr, $this->ssh_port);
 
-        try {
-            $connection = ssh2_connect($ipAddr, $this->ssh_port);
-            ssh2_auth_password($connection, $this->ssh_username, decrypt($this->ssh_password));
-        } catch (\ErrorException $e) {
-            if($e->getMessage() == 'ssh2_auth_password(): Authentication failed for root using password') {
-                StateHelper::setState($this, 'ssh_connection', 'Authentication failed! Please check your ssh username and password.', StateHelper::STATE_ERROR);
-                return null;
+                    if ($connection === false) {
+                        Log::warning('[SSHable] ssh2_connect returned false for ' . $label . ' (attempt ' . $attempt . '/' . $maxAttempts . ')');
+                    } elseif (ssh2_auth_password($connection, $this->ssh_username, decrypt($this->ssh_password))) {
+                        StateHelper::setState($this, 'ssh_connection', 'successful', StateHelper::STATE_SUCCESS);
+
+                        return $connection;
+                    } else {
+                        //  Rejected credentials - retrying would not help.
+                        Log::error('[SSHable] Authentication was rejected for ' . $label);
+                        StateHelper::setState($this, 'ssh_connection', 'Authentication failed! Please check your ssh username and password.', StateHelper::STATE_ERROR);
+
+                        return null;
+                    }
+                } catch (\ErrorException $e) {
+                    if (str_contains($e->getMessage(), 'Authentication failed')) {
+                        Log::error('[SSHable] ' . $e->getMessage() . ' for ' . $label);
+                        StateHelper::setState($this, 'ssh_connection', 'Authentication failed! Please check your ssh username and password.', StateHelper::STATE_ERROR);
+
+                        return null;
+                    }
+
+                    //  Anything else (handshake dropped, kex failure, ...) is treated as transient.
+                    Log::warning('[SSHable] ' . $e->getMessage() . ' for ' . $label . ' (attempt ' . $attempt . '/' . $maxAttempts . ')');
+                }
             }
-            return null;
+
+            if ($attempt < $maxAttempts) {
+                //  Backoff 1s, 2s, 4s... plus jitter so parallel jobs do not retry in lockstep.
+                usleep((2 ** ($attempt - 1)) * 1000000 + random_int(0, 500000));
+            }
         }
 
-        StateHelper::setState($this, 'ssh_connection', 'successful', StateHelper::STATE_SUCCESS);
+        Log::error('[SSHable] Giving up connecting to ' . $label . ' after ' . $maxAttempts . ' attempts');
 
-        return $connection;
+        return null;
     }
 
     public function checkSSHPort($timeout = 30)
