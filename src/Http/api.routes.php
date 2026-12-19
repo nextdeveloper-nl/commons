@@ -502,22 +502,22 @@ Route::prefix('commons')->group(
 
         Route::prefix('validatable')->group(
             function () {
-                Route::get('/', 'Validatable\ValidatableController@index');
-                Route::get('/actions', 'Validatable\ValidatableController@getActions');
+                Route::get('/', 'Validatables\ValidatablesController@index');
+                Route::get('/actions', 'Validatables\ValidatablesController@getActions');
 
-                Route::get('{common_validatable}/tags ', 'Validatable\ValidatableController@tags');
-                Route::post('{common_validatable}/tags ', 'Validatable\ValidatableController@saveTags');
-                Route::get('{common_validatable}/addresses ', 'Validatable\ValidatableController@addresses');
-                Route::post('{common_validatable}/addresses ', 'Validatable\ValidatableController@saveAddresses');
+                Route::get('{common_validatable}/tags ', 'Validatables\ValidatablesController@tags');
+                Route::post('{common_validatable}/tags ', 'Validatables\ValidatablesController@saveTags');
+                Route::get('{common_validatable}/addresses ', 'Validatables\ValidatablesController@addresses');
+                Route::post('{common_validatable}/addresses ', 'Validatables\ValidatablesController@saveAddresses');
 
-                Route::get('/{common_validatable}/{subObjects}', 'Validatable\ValidatableController@relatedObjects');
-                Route::get('/{common_validatable}', 'Validatable\ValidatableController@show');
+                Route::get('/{common_validatable}/{subObjects}', 'Validatables\ValidatablesController@relatedObjects');
+                Route::get('/{common_validatable}', 'Validatables\ValidatablesController@show');
 
-                Route::post('/', 'Validatable\ValidatableController@store');
-                Route::post('/{common_validatable}/do/{action}', 'Validatable\ValidatableController@doAction');
+                Route::post('/', 'Validatables\ValidatablesController@store');
+                Route::post('/{common_validatable}/do/{action}', 'Validatables\ValidatablesController@doAction');
 
-                Route::patch('/{common_validatable}', 'Validatable\ValidatableController@update');
-                Route::delete('/{common_validatable}', 'Validatable\ValidatableController@destroy');
+                Route::patch('/{common_validatable}', 'Validatables\ValidatablesController@update');
+                Route::delete('/{common_validatable}', 'Validatables\ValidatablesController@destroy');
             }
         );
 
@@ -880,8 +880,6 @@ Route::prefix('commons')->group(
 
         Route::post('/media/upload', 'Media\FileUploadController@upload');
 
-        Route::get('/tags/object', 'Taggables\ObjectTagsController@index');
-        Route::post('/tags/object', 'Taggables\ObjectTagsController@store');
 
         Route::get('/storage/uploads/{file}', [\NextDeveloper\Commons\Http\Controllers\Media\FileUploadController::class, 'show']);
 
