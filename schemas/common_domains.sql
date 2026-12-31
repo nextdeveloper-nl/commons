@@ -16,6 +16,9 @@ CREATE TABLE common_domains (
     deleted_at        timestamp with time zone,
     description       text, -- [ui:markdown][label:"Please give us information about why and how you use this domain. This information will be used if you create yourself a marketplace."]
     is_tld            boolean DEFAULT false, -- [label:"Is this domain a top level domain ?"]
+    validation_expires_at timestamp with time zone, -- [ro] pending DNS verification of a claimed domain
     CONSTRAINT common_domains_pkey PRIMARY KEY (id),
     CONSTRAINT common_domains_name_pk UNIQUE (name)
 );
+
+CREATE INDEX common_domains_validation_expires_at_idx ON common_domains (validation_expires_at) WHERE validation_expires_at IS NOT NULL;

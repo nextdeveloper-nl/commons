@@ -60,6 +60,7 @@ class Domains extends Model
             'tags',
             'description',
             'is_tld',
+            'validation_expires_at',
     ];
 
     /**
@@ -95,6 +96,7 @@ class Domains extends Model
     'deleted_at' => 'datetime',
     'description' => 'string',
     'is_tld' => 'boolean',
+    'validation_expires_at' => 'datetime',
     ];
 
     /**
@@ -106,6 +108,7 @@ class Domains extends Model
     'created_at',
     'updated_at',
     'deleted_at',
+    'validation_expires_at',
     ];
 
     /**

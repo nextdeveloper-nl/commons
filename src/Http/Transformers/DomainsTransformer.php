@@ -29,6 +29,9 @@ class DomainsTransformer extends AbstractDomainsTransformer {
 
         $transformed = parent::transform($model);
 
+        // Pending DNS verification of a claimed domain (leo4#1661): null when there is nothing to verify
+        $transformed['validation_expires_at'] = $model->validation_expires_at;
+
         Cache::set(
             CacheHelper::getKey('Domains', $model->uuid, 'Transformed'),
             $transformed

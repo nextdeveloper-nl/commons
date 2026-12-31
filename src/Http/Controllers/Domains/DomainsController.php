@@ -11,7 +11,10 @@ use NextDeveloper\Commons\Http\Requests\Domains\DomainsUpdateRequest;
 use NextDeveloper\Commons\Http\Response\ResponsableFactory;
 use NextDeveloper\Commons\Http\Traits\Addresses;
 use NextDeveloper\Commons\Http\Traits\Tags;
+use NextDeveloper\Commons\Exceptions\DomainOwnershipException;
+use NextDeveloper\Commons\Services\DomainClaimService;
 use NextDeveloper\Commons\Services\DomainsService;
+use NextDeveloper\IAM\Helpers\UserHelper;
 
 class DomainsController extends AbstractController
 {
@@ -114,7 +117,8 @@ class DomainsController extends AbstractController
             ];
         }
 
-        $model = DomainsService::create($request->validated());
+        // An account adding its own domain: a known name is selected or claimed instead of refused (leo4#1661)
+        $model = DomainsService::createOrClaim($request->validated());
 
         return ResponsableFactory::makeResponse($this, $model);
     }
@@ -155,5 +159,50 @@ class DomainsController extends AbstractController
     }
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
+
+    /**
+     * The DNS TXT record the current account has to publish to prove it owns the domain.
+     *
+     * body: name
+     */
+    public function verificationRecord(Request $request)
+    {
+        [$domain, $account] = $this->domainForVerification($request);
+
+        return ResponsableFactory::makeResponse($this, DomainClaimService::record($domain, $account));
+    }
+
+    /**
+     * Checks the DNS TXT record and makes the domain a verified domain of the current account.
+     *
+     * body: name
+     */
+    public function verify(Request $request)
+    {
+        [$domain, $account] = $this->domainForVerification($request);
+
+        $domain = DomainClaimService::verify($domain, $account);
+
+        return ResponsableFactory::makeResponse($this, $domain);
+    }
+
+    private function domainForVerification(Request $request): array
+    {
+        $request->validate(['name' => 'required|string|max:253']);
+
+        $account = UserHelper::currentAccount();
+
+        if (! $account) {
+            throw new DomainOwnershipException('Select an account first.', 403);
+        }
+
+        $domain = DomainClaimService::findByName($request->input('name'));
+
+        if (! $domain) {
+            throw new DomainOwnershipException('Add the domain to your account first.', 404);
+        }
+
+        return [$domain, $account];
+    }
 
 }

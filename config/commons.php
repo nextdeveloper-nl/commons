@@ -78,6 +78,10 @@ return [
         ],
         'domains' => [
             'allow_non_fqdn' => env('ALLOW_NON_FQDN', false),
+            // DNS TXT ownership verification (leo4#1661): an account that claims a domain nobody owned publishes
+            // a TXT record at <prefix>.<domain> within validation_days, or the claim is released.
+            'verification_record_prefix' => env('DOMAIN_VERIFICATION_RECORD_PREFIX', '_domain-verification'),
+            'validation_days' => env('DOMAIN_VALIDATION_DAYS', 15),
         ],
         'system_user_email'   =>  env('SYSTEM_USER_EMAIL', 'leo@plusclouds.com'),
     ],
