@@ -28,6 +28,10 @@ Route::prefix('commons')->group(
                 Route::get('/', 'Domains\DomainsController@index');
                 Route::get('/actions', 'Domains\DomainsController@getActions');
 
+                // DNS TXT ownership verification of a domain, by name (leo4#1661)
+                Route::post('/verification-record', 'Domains\DomainsController@verificationRecord');
+                Route::post('/verify', 'Domains\DomainsController@verify');
+
                 Route::get('{common_domains}/tags ', 'Domains\DomainsController@tags');
                 Route::post('{common_domains}/tags ', 'Domains\DomainsController@saveTags');
                 Route::get('{common_domains}/addresses ', 'Domains\DomainsController@addresses');

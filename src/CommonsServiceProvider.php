@@ -127,6 +127,7 @@ class CommonsServiceProvider extends AbstractServiceProvider {
             $this->commands([
                 Console\Commands\FetchExchangeRateCommand::class,
                 Console\Commands\TaskSchedulerActionCommand::class,
+                Console\Commands\ReleaseExpiredDomainClaimsCommand::class,
                 Console\Commands\RetryPendingPushersCommand::class,
                 Console\Commands\RunDeferredPushersCommand::class,
                 Console\Commands\EncryptRefreshTokensCommand::class,
@@ -161,6 +162,9 @@ class CommonsServiceProvider extends AbstractServiceProvider {
             $schedule = $this->app->make(Schedule::class);
             // Command history retention (commons.command_logs.retention_days): reads are short lived, deletes are kept
             $schedule->command('commons:prune-command-logs')->dailyAt('03:30');
+
+            // Domains claimed without DNS verification are released after commons.configuration.domains.validation_days
+            $schedule->command('commons:release-expired-domain-claims')->dailyAt('04:15')->withoutOverlapping();
 
             $schedule->command('common:fetch-exchange-rate')
                 ->cron(config('commons.exchange_rate.schedule.cron'))

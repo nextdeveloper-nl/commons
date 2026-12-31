@@ -19,6 +19,8 @@ class DomainsCreateRequest extends AbstractFormRequest
         'tags' => '',
         'description' => 'nullable|string',
         'is_tld' => 'boolean',
+        'is_active' => 'boolean',
+        'is_shared_domain' => 'boolean',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n
