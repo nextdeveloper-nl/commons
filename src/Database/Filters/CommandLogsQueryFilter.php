@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Filters of GET /commons/command-logs. Every filter is an exact match except the date range.
  * Example: ?module=monitoring&operation=delete&created_at_start=2026-11-01
+ *
+ * To leave noise out: exclude_module, exclude_resource, exclude_operation and exclude_action take one value, a
+ * comma separated list or an array, e.g. ?exclude_operation=read&exclude_module=leo,commons
+ * ?via=mcp keeps only what was done through MCP (AI tools and the panel assistant).
  */
 class CommandLogsQueryFilter extends AbstractQueryFilter
 {
@@ -99,5 +103,67 @@ class CommandLogsQueryFilter extends AbstractQueryFilter
     public function created_at_end($value)
     {
         return $this->createdAtEnd($value);
+    }
+
+    public function exclude_module($value)
+    {
+        return $this->without('module', $value);
+    }
+
+    public function exclude_resource($value)
+    {
+        return $this->without('resource', $value);
+    }
+
+    public function exclude_operation($value)
+    {
+        return $this->without('operation', $value);
+    }
+
+    public function exclude_action($value)
+    {
+        return $this->without('action', $value);
+    }
+
+    //  Camel case aliases, as the panel sends them
+    public function excludeModule($value)
+    {
+        return $this->exclude_module($value);
+    }
+
+    public function excludeResource($value)
+    {
+        return $this->exclude_resource($value);
+    }
+
+    public function excludeOperation($value)
+    {
+        return $this->exclude_operation($value);
+    }
+
+    public function excludeAction($value)
+    {
+        return $this->exclude_action($value);
+    }
+
+    /** How the command arrived, from context.via (currently only "mcp"). */
+    public function via($value)
+    {
+        return $this->builder->where('context->via', $value);
+    }
+
+    /** Leaves out the listed values; rows with no value in the column stay. */
+    private function without(string $column, $value)
+    {
+        $values = is_array($value) ? $value : explode(',', (string) $value);
+        $values = array_values(array_filter(array_map('trim', array_filter($values, 'is_string')), 'strlen'));
+
+        if ($values === []) {
+            return $this->builder;
+        }
+
+        return $this->builder->where(
+            fn ($query) => $query->whereNull($column)->orWhereNotIn($column, $values)
+        );
     }
 }
